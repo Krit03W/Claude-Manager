@@ -79,8 +79,8 @@
     <rect x="-128" y="-58" width="64" height="56" rx="16" fill="#7aa2ff"/>
     <rect x="-112" y="-42" width="10" height="16" rx="4" fill="#1d2433" class="blink"/>
     <rect x="-90" y="-42" width="10" height="16" rx="4" fill="#1d2433" class="blink"/>
-    <text x="-48" y="-36" font-size="24" font-weight="800" fill="#f5efe9" class="mono">ds</text>
-    <text x="-48" y="-10" font-size="16" fill="#9fb6e8">DeepSeek · self-hosted</text>
+    <text x="-48" y="-36" font-size="21" font-weight="800" fill="#f5efe9">DeepSeek Agent</text>
+    <text x="-48" y="-10" font-size="16" fill="#9fb6e8"><tspan class="mono">ds</tspan> · self-hosted</text>
     <text x="-128" y="30" font-size="15" fill="#c9d4ee" class="mono">$ ds -w "fix failing test"</text>
     <text x="-128" y="56" font-size="14" fill="#6fd3a8" class="mono">✓ edited cart.py · 4 passed</text>
   </g>
@@ -91,8 +91,8 @@
     <rect x="-128" y="-58" width="64" height="56" rx="16" fill="#b99bff"/>
     <rect x="-112" y="-42" width="10" height="16" rx="4" fill="#241d33" class="blink"/>
     <rect x="-90" y="-42" width="10" height="16" rx="4" fill="#241d33" class="blink"/>
-    <text x="-48" y="-36" font-size="24" font-weight="800" fill="#f5efe9" class="mono">agyw</text>
-    <text x="-48" y="-10" font-size="16" fill="#cbb9f2">Gemini · subscription</text>
+    <text x="-48" y="-36" font-size="21" font-weight="800" fill="#f5efe9">Gemini Agent</text>
+    <text x="-48" y="-10" font-size="16" fill="#cbb9f2"><tspan class="mono">agyw</tspan> · subscription</text>
     <text x="-128" y="30" font-size="15" fill="#ddd2f5" class="mono">$ agyw "summarise repo"</text>
     <text x="-128" y="56" font-size="14" fill="#6fd3a8" class="mono">✓ 12 lines · read-only</text>
   </g>
@@ -103,8 +103,8 @@
     <rect x="-128" y="-58" width="64" height="56" rx="16" fill="#6fd3a8"/>
     <rect x="-112" y="-42" width="10" height="16" rx="4" fill="#18221d" class="blink"/>
     <rect x="-90" y="-42" width="10" height="16" rx="4" fill="#18221d" class="blink"/>
-    <text x="-48" y="-36" font-size="24" font-weight="800" fill="#f5efe9" class="mono">cx</text>
-    <text x="-48" y="-10" font-size="16" fill="#a7dcc4">Codex · ChatGPT plan</text>
+    <text x="-48" y="-36" font-size="21" font-weight="800" fill="#f5efe9">Codex Agent</text>
+    <text x="-48" y="-10" font-size="16" fill="#a7dcc4"><tspan class="mono">cx</tspan> · ChatGPT plan</text>
     <text x="-128" y="30" font-size="15" fill="#cfe9dc" class="mono">$ cx -w "make app icon"</text>
     <text x="-128" y="56" font-size="14" fill="#6fd3a8" class="mono">✓ saved icon.png</text>
   </g>
