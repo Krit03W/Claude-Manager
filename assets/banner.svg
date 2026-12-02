@@ -42,6 +42,7 @@
     <path class="link" stroke="#6fd3a8" d="M1005 312 C 1020 360, 1010 370, 1020 420"/>
     <path class="ret" stroke="#f5efe9" d="M300 420 C 380 350, 850 345, 925 316"/>
     <path class="ret" stroke="#f5efe9" d="M680 420 C 700 360, 950 355, 972 316"/>
+    <path class="ret" stroke="#f5efe9" d="M1060 420 C 1050 370, 1035 350, 1015 316"/>
   </g>
 
   <!-- Manager -->
@@ -96,14 +97,21 @@
     <text x="-128" y="56" font-size="14" fill="#6fd3a8" class="mono">✓ 12 lines · read-only</text>
   </g>
 
+  <!-- Codex worker -->
+  <g transform="translate(1020 500)" filter="url(#soft)">
+    <rect x="-150" y="-80" width="300" height="160" rx="26" fill="#18221d" stroke="#6fd3a8" stroke-opacity=".6" stroke-width="2"/>
+    <rect x="-128" y="-58" width="64" height="56" rx="16" fill="#6fd3a8"/>
+    <rect x="-112" y="-42" width="10" height="16" rx="4" fill="#18221d" class="blink"/>
+    <rect x="-90" y="-42" width="10" height="16" rx="4" fill="#18221d" class="blink"/>
+    <text x="-48" y="-36" font-size="24" font-weight="800" fill="#f5efe9" class="mono">cx</text>
+    <text x="-48" y="-10" font-size="16" fill="#a7dcc4">Codex · ChatGPT plan</text>
+    <text x="-128" y="30" font-size="15" fill="#cfe9dc" class="mono">$ cx -w "make app icon"</text>
+    <text x="-128" y="56" font-size="14" fill="#6fd3a8" class="mono">✓ saved icon.png</text>
+  </g>
+
   <!-- Your next worker -->
-  <g transform="translate(1020 500)">
-    <rect x="-150" y="-80" width="300" height="160" rx="26" fill="#18221d" stroke="#6fd3a8" stroke-opacity=".7" stroke-width="2" stroke-dasharray="10 8"/>
-    <rect x="-128" y="-58" width="64" height="56" rx="16" fill="none" stroke="#6fd3a8" stroke-width="3" stroke-dasharray="6 6"/>
-    <text x="-96" y="-18" text-anchor="middle" font-size="34" font-weight="800" fill="#6fd3a8">+</text>
-    <text x="-48" y="-36" font-size="24" font-weight="800" fill="#f5efe9" class="mono">your-cli</text>
-    <text x="-48" y="-10" font-size="16" fill="#a7dcc4">any headless AI CLI</text>
-    <text x="-128" y="30" font-size="15" fill="#cfe9dc" class="mono">Codex · Copilot · Kimi …</text>
-    <text x="-128" y="56" font-size="14" fill="#8a7d72" class="mono">templates/worker-template.sh</text>
+  <g transform="translate(82 236)">
+    <rect x="0" y="-4" width="352" height="36" rx="18" fill="none" stroke="#6fd3a8" stroke-opacity=".6" stroke-width="2" stroke-dasharray="8 6"/>
+    <text x="20" y="20" font-size="16" fill="#a7dcc4" class="mono">+ your-cli · any headless AI CLI</text>
   </g>
 </svg>
