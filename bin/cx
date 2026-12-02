@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# cx — run OpenAI Codex CLI headless as a worker for Claude Code.
+#
+# usage: cx [-w] [-m MODEL] [-e EFFORT] [-t SECS] [-d DIR] [-i IMAGE] "prompt"
+#   -w          allow file edits (workspace-write sandbox): writes only inside the
+#               current directory and -d dirs, no network for shell commands.
+#               Default is the read-only sandbox (nothing can be written).
+#   -m MODEL    model id (default: the `model` in ~/.codex/config.toml, or $CX_MODEL)
+#   -e EFFORT   reasoning effort: low | medium | high (default: config, or $CX_EFFORT)
+#   -t SECS     max run time in seconds (default 900)
+#   -d DIR      extra writable directory with -w (repeatable)
+#   -i IMAGE    attach an image to the prompt (repeatable)
+# Codex can generate images: use -w and ask it to save the file into the
+# current directory (it copies it out of ~/.codex/generated_images).
+# Uses your ChatGPT login (`codex login`), not an API key. Computer use and
+# browser control are disabled for workers; hooks and plugins come from your
+# Codex config. Every call is logged to ~/.local/state/cx/calls.log (view: cx-log).
+# The prompt can also be piped on stdin: cat brief.md | cx -w
+set -euo pipefail
+
+[[ -z "${CX_WORKER:-}" ]] || { echo "cx: refusing to nest a cx worker inside another" >&2; exit 2; }
+command -v codex >/dev/null || { echo "cx: codex not found (install: curl -fsSL https://chatgpt.com/codex/install.sh | sh)" >&2; exit 2; }
+
+write=0; model="${CX_MODEL:-}"; effort="${CX_EFFORT:-}"; timeout_s=900; dirs=(); imgs=()
+while getopts "wm:e:t:d:i:h" opt; do
+  case "$opt" in
+    w) write=1 ;;
+    m) model="$OPTARG" ;;
+    e) effort="$OPTARG" ;;
+    t) timeout_s="$OPTARG" ;;
+    d) dirs+=(--add-dir "$(cd "$OPTARG" && pwd -P)") ;;
+    i) [[ -f "$OPTARG" ]] || { echo "cx: image not found: $OPTARG" >&2; exit 2; }; imgs+=(-i "$OPTARG") ;;
+    h) sed -n '2,18p' "$0"; exit 0 ;;
+    *) exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+
+prompt="${*:-}"
+if [[ -z "$prompt" && ! -t 0 ]]; then prompt="$(cat)"; fi
+[[ -n "$prompt" ]] || { echo "cx: no prompt given" >&2; exit 2; }
+
+prompt+=$'\n\n(You are a worker agent run by a manager agent. Do exactly the task above, stay inside the working directory, do not ask questions, and finish with a short report: files changed, anything you could not do and why.)'
+(( write )) || prompt+=$'\n(Read-only task: you cannot write files. Answer directly.)'
+
+if (( write )); then sandbox="workspace-write"; mode="edit"; else sandbox="read-only"; mode="read"; dirs=(); fi
+args=(exec --skip-git-repo-check -C "$(pwd -P)" -s "$sandbox" --json
+  -c 'notify=[]'
+  # workspace-write also allows /tmp and $TMPDIR by default; keep writes to the workspace only.
+  -c 'sandbox_workspace_write.exclude_slash_tmp=true' -c 'sandbox_workspace_write.exclude_tmpdir_env_var=true'
+  --disable computer_use --disable browser_use --disable browser_use_external --disable in_app_browser)
+[[ -n "$model" ]] && args+=(-m "$model")
+[[ -n "$effort" ]] && args+=(-c "model_reasoning_effort=\"$effort\"")
+args+=(${dirs[@]+"${dirs[@]}"} ${imgs[@]+"${imgs[@]}"})
+
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+start=$(date +%s)
+CX_WORKER=1 perl -e 'alarm shift; exec @ARGV' "$timeout_s" codex "${args[@]}" -o "$tmp/last.txt" -- "$prompt" \
+  </dev/null >"$tmp/events.jsonl" 2>"$tmp/err.txt" && rc=0 || rc=$?
+secs=$(( $(date +%s) - start ))
+
+ev="$tmp/events.jsonl"
+[[ -n "${CX_EVENTS_FILE:-}" ]] && cp "$ev" "$CX_EVENTS_FILE"   # debug: keep the raw JSONL events
+resp="$(cat "$tmp/last.txt" 2>/dev/null || true)"
+usage="$(jq -c 'select(.type=="turn.completed") | .usage' "$ev" 2>/dev/null | tail -1 || true)"
+tokens=0
+[[ -n "$usage" ]] && tokens="$(jq -r '(.input_tokens//0)+(.output_tokens//0)' <<<"$usage")"
+thread="$(jq -r 'select(.type=="thread.started") | .thread_id' "$ev" 2>/dev/null | head -1)"
+errmsg="$(jq -r 'select(.type=="error" or .type=="turn.failed") | (.message // .error.message // "error")' "$ev" 2>/dev/null | tail -1)"
+# Sandbox refusals (writes outside the workspace, network, ...). This Codex version does not
+# always emit shell commands as events, so look for the OS error text anywhere in the run.
+# Heuristic: a task that merely talks about these errors can also trigger exit 3.
+denied="$(grep -oiE 'operation not permitted|EPERM|read-only file system' "$ev" 2>/dev/null | wc -l | tr -d ' ' || true)"
+
+if (( rc == 0 )) && [[ -z "$errmsg" && -n "$usage" ]]; then status="SUCCESS"
+elif (( rc == 142 )); then status="TIMEOUT"
+else status="ERROR"; fi
+
+logdir="$HOME/.local/state/cx"; mkdir -p -m 700 "$logdir"; touch "$logdir/calls.log"; chmod 600 "$logdir/calls.log"
+jq -cn --arg ts "$(date '+%Y-%m-%d %H:%M:%S')" --arg cwd "$PWD" --arg mode "$mode" --arg model "${model:-default}" \
+  --arg status "$status" --argjson secs "$secs" --argjson tokens "${tokens:-0}" --argjson denied "${denied:-0}" \
+  --arg thread "$thread" --arg prompt "$prompt" --arg resp "$resp" \
+  '{ts:$ts, cwd:$cwd, mode:$mode, model:$model, status:$status, secs:$secs, tokens:$tokens,
+    denied:$denied, thread:$thread, prompt:$prompt[0:400], response:$resp[0:400]}' >> "$logdir/calls.log" 2>/dev/null || true
+
+[[ -n "$resp" ]] && echo "$resp"
+echo "[cx] status=$status model=${model:-default} mode=$mode time=${secs}s tokens=${tokens:-0} thread=${thread:-none}" >&2
+if [[ "$status" != "SUCCESS" ]]; then
+  [[ -n "$errmsg" ]] && echo "[cx] error: $errmsg" >&2
+  grep -v -e '^Reading additional input' -e '^hook:' "$tmp/err.txt" | tail -10 >&2 || true
+  exit 1
+fi
+if (( ${denied:-0} > 0 )); then echo "[cx] DENIED: $denied command(s) blocked by the sandbox (outside allowed scope)" >&2; exit 3; fi
