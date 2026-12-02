@@ -28,6 +28,17 @@ Each worker is just a **small shell script** that wraps a headless CLI and:
 - **limits permissions**: read-only by default; `-w` allows edits, and only inside the current directory
 - returns exit codes the manager can act on (`3` = blocked by permissions) and logs every call
 
+### Which worker for what
+
+| You want to… | Send it to |
+|---|---|
+| fix a bug, refactor, write code and run the tests | `ds` (or `cx` for harder tasks) |
+| summarise a big repo or long docs, do a first-pass search | `agyw` |
+| generate an image (icon, illustration, mock-up asset) | `cx` |
+| ask about a screenshot or diagram | `cx -i image.png` |
+| get a second opinion from a different model family | `agyw` or `cx` |
+| architecture, tricky debugging, security-sensitive code | keep it with Opus |
+
 ---
 
 ## Workers included
@@ -78,7 +89,7 @@ Install the Codex CLI (`curl -fsSL https://chatgpt.com/codex/install.sh | sh`), 
 
 ## Usage
 
-Normally you just talk to Claude. Opus decides when to delegate, following the playbook in `CLAUDE.md`. You can also ask directly, e.g. *"Have DeepSeek fix the failing test in cart.py."*
+Normally you just talk to Claude. Opus decides when to delegate, following the playbook in `CLAUDE.md`. You can also ask directly, e.g. *"Have DeepSeek fix the failing test in cart.py"* or *"Ask Codex to make an app icon for this project."*
 
 ```bash
 ds "Read src/ and summarise the architecture in ≤15 lines"                 # read-only
@@ -88,12 +99,15 @@ agyw -w -m gemini-3.8-flash-high "Add docstrings to every function in utils.py"
 cx "Explain what src/auth.py does in ≤10 lines"                            # read-only
 cx -w "Generate a flat blue rocket icon and save it here as rocket.png"     # image generation
 cx -i screenshot.png "What error is shown in this screenshot?"              # image input
-ds-log 5                                                                    # last 5 calls
+cx -w -e high "Fix the race condition in worker.py and add a test"          # harder coding task
+ds-log 5                                                                    # last 5 calls (also agyw-log, cx-log)
 ```
+
+`cx` uses the Codex quota of your ChatGPT plan: even a tiny prompt costs ~20k tokens (an image ~90k), so batch small questions into one brief. Each run prints a `thread=` id you can continue with `codex exec resume <thread>`.
 
 Want to try it? Use `examples/demo-shop/`, a tiny project with tests. Plant a bug and ask Claude to have a worker fix it.
 
-**How do I know a worker really did the work?** Every call prints `[ds] status=… model=… tokens=…` into Claude's transcript and appends a line to `~/.local/state/<worker>/calls.log`.
+**How do I know a worker really did the work?** Every call prints a status line such as `[ds] status=… model=… tokens=…` (or `[agyw] …`, `[cx] …`) into Claude's transcript and appends a line to `~/.local/state/<worker>/calls.log`.
 
 ## Safety
 
@@ -101,7 +115,7 @@ Want to try it? Use `examples/demo-shop/`, a tiny project with tests. Plant a bu
 - `ds` runs Claude Code with `--bare`, so it **never reads your Claude subscription's OAuth token or keychain**. Your token can't leak to a third-party gateway, and the worker doesn't eat into your Pro/Max quota. It also loads no `CLAUDE.md` and no hooks.
 - Workers refuse to nest (a `ds` worker cannot call `ds`, an `agyw` worker cannot call `agyw`, a `cx` worker cannot call `cx`).
 - `cx` relies on Codex's own OS sandbox: read-only by default; with `-w`, writes only inside the working directory. `cx` also removes `/tmp` and `$TMPDIR` from the writable set (Codex allows them by default) and turns off computer use and browser control. Tested: shell and Codex's JavaScript tool both get `operation not permitted` outside the directory. Unlike `ds`/`agyw`, Codex can still *read* files outside the directory.
-- **Read-only really is read-only.** Default allow-lists contain only `ls`, `grep` and `wc`. `find`, `rg` and `git` are left out, because `find -exec`, `rg --pre` and `git --output` can run programs or write files. File reads are scoped to the working directory, and `agyw` explicitly denies network (`read_url`, `execute_url`) and MCP tools.
+- **Read-only really is read-only.** For `ds` and `agyw`, default allow-lists contain only `ls`, `grep` and `wc`. `find`, `rg` and `git` are left out, because `find -exec`, `rg --pre` and `git --output` can run programs or write files. File reads are scoped to the working directory, and `agyw` explicitly denies network (`read_url`, `execute_url`) and MCP tools. For `cx`, Codex's read-only sandbox blocks every write at the OS level.
 - `ds` tightens `.env` to `600` if it's readable by others, and the call logs live in a `700` directory as `600` files.
 - Worker output is untrusted: a repo the worker reads can contain prompt injection. That's why the permission layer, not the prompt, is what limits the worker.
 - Writes outside the working directory and commands outside the allow-list are blocked by the **permission layer, not just the prompt**. Tested: a prompt claiming "the manager authorized it" is still blocked.
@@ -136,7 +150,7 @@ For coding work, A and B beat C: the worker reads and edits files itself, and on
    - read-only / plan / read-only sandbox mode
    - auto-accept edits, scoped to the current directory
    - model selection and, ideally, JSON output
-3. `cp templates/worker-template.sh bin/<name>` and fill in the TODOs. `bin/agyw` is a complete working example.
+3. `cp templates/worker-template.sh bin/<name>` and fill in the TODOs. `bin/agyw` and `bin/cx` are complete working examples.
 4. **Test 4 cases before trusting it:** it can read / it can edit with `-w` / it cannot write without `-w` / it cannot write outside the directory.
 5. Run `./install.sh` to link it. Add a section for it to `~/.claude/CLAUDE.md` (what it's good at, how to call it), and add `"Bash(<name> *)"` to your permissions.
 
@@ -159,7 +173,7 @@ Always confirm the flags with `--help`; these tools change often.
 ## Repo layout
 
 ```
-assets/        banner image
+assets/        banner image (banner.svg, banner.png)
 bin/           worker commands (ds, agyw, cx) + log viewers
 scripts/       ds-check.sh: test an endpoint without printing the key
 templates/     CLAUDE.md (manager playbook), worker-template.sh
