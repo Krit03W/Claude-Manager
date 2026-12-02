@@ -13,6 +13,7 @@ warn() { printf '\033[1;33m!!\033[0m  %s\n' "$*"; }
 say "Checking dependencies"
 for c in claude jq perl curl; do command -v "$c" >/dev/null || warn "missing: $c"; done
 command -v agy >/dev/null || warn "agy (Antigravity CLI) not found — agyw will not work until it is installed and logged in"
+command -v codex >/dev/null || warn "codex (OpenAI Codex CLI) not found — cx will not work until it is installed and logged in (codex login)"
 
 say "Linking commands into $bin_dir"
 for f in "$repo"/bin/*; do
@@ -42,5 +43,6 @@ cat <<'EOF'
     So Claude can call the workers without asking every time, add these to
     "permissions" -> "allow" in ~/.claude/settings.json:
 
-      "Bash(ds *)", "Bash(agyw *)", "Bash(ds-log*)", "Bash(agyw-log*)"
+      "Bash(ds *)", "Bash(agyw *)", "Bash(cx *)",
+      "Bash(ds-log*)", "Bash(agyw-log*)", "Bash(cx-log*)"
 EOF
